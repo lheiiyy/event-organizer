@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RSVP Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;background:#f3efec;color:#1c1a2e;font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+aside{width:200px;background:#1c1a2e;color:#fff;padding:1.2rem}aside a,aside button{display:block;color:#fff;background:none;border:0;padding:.6rem 0;font:inherit;text-decoration:none;cursor:pointer}
+main{flex:1;padding:1.5rem;min-width:0}h1{color:#c92c6d;margin:0 0 1rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem}.card{background:#fff;border-radius:14px;padding:1rem;margin-bottom:1rem}.cards b{display:block;font-size:2.6rem}
+#map i{display:inline-block;width:24px;height:24px;border-radius:5px;margin:3px;background:#e0527f}#map i.c{background:#3d8fd6}
+input{font:inherit;padding:.6rem;border:1px solid #ccc;border-radius:8px;width:100%;max-width:20rem}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eee}
+[hidden]{display:none!important}@media(max-width:640px){body{display:block}aside{width:auto;display:flex;gap:1rem}}
+</style></head><body>
+<aside><b id="event">Event</b><button id="refresh">Refresh</button><a href="<?= url ?>" target="_top">View site</a></aside>
+<main><h1>Dashboard</h1>
+<form class="card" id="lock"><p>Organizer PIN</p><input type="password" id="pin" required> <button>Open</button><p id="err"></p></form>
+<div id="app" hidden>
+<div class="cards"><div class="card">Replies<b id="all"></b></div><div class="card">Attending<b id="y"></b></div><div class="card">Declined<b id="n"></b></div><div class="card">Companions<b id="c"></b></div><div class="card">Expected guests<b id="t"></b></div></div>
+<div class="card"><h3>Headcount</h3><div id="map"></div><p>Pink: invitee. Blue: companion.</p></div>
+<div class="card"><h3>Guest list</h3><input id="q" placeholder="Search name"><div class="scroll"><table><thead><tr><th>Name</th><th>Attending</th><th>Companions</th><th>Their names</th></tr></thead><tbody id="list"></tbody></table></div></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let rows=[];
+const demo=typeof google==='undefined';
+if(!demo)google.script.run.withSuccessHandler(c=>$('event').textContent=c.title).getConfig();
+function table(){const q=$('q').value.toLowerCase();$('list').replaceChildren(...rows.filter(r=>(r.name+' '+r.names).toLowerCase().includes(q)).map(r=>{
+  const tr=document.createElement('tr');[r.name,r.attending?'Yes':'No',r.count,r.names].forEach(v=>tr.insertCell().textContent=v);return tr;}));}
+function show(data){rows=data;const y=rows.filter(r=>r.attending),c=y.reduce((s,r)=>s+r.count,0);
+  $('all').textContent=rows.length;$('y').textContent=y.length;$('n').textContent=rows.length-y.length;$('c').textContent=c;$('t').textContent=y.length+c;
+  $('map').replaceChildren(...Array.from({length:Math.min(y.length+c,300)},(_,i)=>{const e=document.createElement('i');if(i>=y.length)e.className='c';return e;}));
+  $('lock').hidden=true;$('app').hidden=false;table();}
+function load(){if(demo)return;google.script.run.withSuccessHandler(r=>r.ok?show(r.rows):$('err').textContent=r.error)
+  .withFailureHandler(()=>$('err').textContent='Could not load. Try again.').getDashboard($('pin').value);}
+$('lock').onsubmit=e=>{e.preventDefault();$('err').textContent='';load();};
+$('refresh').onclick=()=>{if($('pin').value)load();};$('q').oninput=table;
+if(demo){show([{name:'Sample Guest A',attending:true,count:2,names:'Sample B, Sample C'},{name:'Sample Guest D',attending:true,count:0,names:''},{name:'Sample Guest E',attending:false,count:0,names:''}]);document.querySelector('h1').textContent='Dashboard (sample data)';}
+</script></body></html>
