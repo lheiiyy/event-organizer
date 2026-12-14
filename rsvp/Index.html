@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gender Reveal RSVP</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffaf9;color:#3b2a46;font:16px/1.6 'Nunito Sans',sans-serif;text-align:center}
+nav{display:flex;justify-content:center;gap:1.5rem;padding:.8rem;background:#fff;position:sticky;top:0;z-index:2}
+nav button{background:none;border:0;font:inherit;color:inherit;cursor:pointer}
+h1,h2{font-family:'Cormorant Garamond',serif;line-height:1.1;margin:0 0 .5rem}h1{font-size:clamp(3rem,11vw,5.5rem)}h2{font-size:2.3rem}
+section{padding:2.5rem 1.2rem}.pink{background:#fdeaf0}.blue{background:#e8f4fd}
+.hero{background:linear-gradient(110deg,#fbd9e4,#d3ebfb);padding:3.5rem 1.2rem}
+.b{display:inline-block;width:46px;height:58px;border-radius:50%;background:#f3a9c0;margin:0 8px}.b+.b{background:#96c8ee;transform:translateY(-14px)}
+.cols{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5rem}
+.go{background:#c2557a;color:#fff;border:0;border-radius:8px;padding:.8rem 2.5rem;font:700 1rem 'Nunito Sans',sans-serif;cursor:pointer}.go:disabled{opacity:.5}
+form{max-width:26rem;margin:1.5rem auto 0;text-align:left;background:#fff;padding:1.5rem;border-radius:14px}
+label{display:block;font-weight:700;margin-bottom:1rem}input:not([type=radio]){width:100%;font:inherit;padding:.6rem;border:1px solid #d9c3cd;border-radius:8px}
+[hidden]{display:none!important}
+</style></head><body>
+<nav><button data-to="top">Home</button><button data-to="details">Details</button><button data-to="gifts">More</button><button data-to="rsvp">RSVP</button></nav>
+<header class="hero" id="top"><div><i class="b"></i><i class="b"></i></div><h1 id="title">Your event</h1><h2 id="subtitle"></h2><p id="date"></p><p id="left"></p></header>
+<section><h2>Celebrate with us</h2><p id="welcome"></p></section>
+<section class="blue" id="details"><h2>Event details</h2><div class="cols"><p><b id="when"></b><br><span id="time"></span></p><p><b id="venue"></b><br><span id="address"></span></p></div></section>
+<section id="gifts"><h2 id="extra_title"></h2><p id="extra_text"></p></section>
+<section class="pink" id="rsvp"><h2>RSVP</h2><p id="note"></p>
+<form id="f">
+<label>Attendee name<input id="name" required></label>
+<p><b>Will you attend?</b><br><input type="radio" name="go" value="yes" required> Yes &nbsp; <input type="radio" name="go" value="no"> No</p>
+<div id="plus"><p><b>Any accompany?</b><br><input type="radio" name="any" value="yes" required> Yes &nbsp; <input type="radio" name="any" value="no"> No</p>
+<div id="who" hidden><label>How many are coming with you?<input type="number" id="count" min="1" max="100" step="1"></label>
+<div id="names"></div></div></div>
+<p id="err" role="alert"></p><button class="go" id="send">Send RSVP</button>
+</form></section>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:'smooth'}));
+const toTime=v=>Date.parse(v.trim().replace(' ','T')+':00+08:00');
+const fmt=(v,o)=>new Intl.DateTimeFormat('en-US',Object.assign({timeZone:'Asia/Manila'},o)).format(toTime(v));
+function fill(c){
+  ['title','subtitle','welcome','venue','address','extra_title','extra_text'].forEach(k=>$(k).textContent=c[k]);
+  document.title=c.title+' RSVP';
+  $('gifts').hidden=!c.extra_text;document.querySelector('[data-to=gifts]').hidden=!c.extra_text;
+  document.querySelector('.hero').style.background='linear-gradient(110deg,'+c.color_1+','+c.color_2+')';
+  $('date').textContent=fmt(c.event_start,{dateStyle:'long'});
+  $('when').textContent=fmt(c.event_start,{weekday:'long',month:'long',day:'numeric'});
+  $('time').textContent=fmt(c.event_start,{timeStyle:'short'});
+  const d=Math.ceil((toTime(c.event_start)-Date.now())/864e5);$('left').textContent=d>0?d+(d>1?' days':' day')+' to go':'';
+  if(c.max_companions!=='')$('count').max=c.max_companions;
+  if(Date.now()>=toTime(c.rsvp_closes)+60000){$('f').hidden=true;$('note').textContent='RSVPs are now closed.';}
+  else{
+    const end=new Date(toTime(c.rsvp_closes)+60000),whole=c.rsvp_closes.trim().endsWith('23:59');
+    $('note').textContent='Please submit before '+new Intl.DateTimeFormat('en-US',Object.assign({timeZone:'Asia/Manila',dateStyle:'long'},whole?{}:{timeStyle:'short'})).format(end)+'.';
+  }
+}
+if(typeof google==='undefined')fill({title:'Gender Reveal',subtitle:'Boy or girl?',welcome:'Preview with sample settings.',event_start:'2026-12-19 16:00',rsvp_closes:'2026-12-16 23:59',venue:'Carranza Store',address:'Taytay, Rizal',extra_title:'Gift ideas',extra_text:'Only if you wish.',max_companions:'',color_1:'#fbd9e4',color_2:'#d3ebfb'});
+else google.script.run.withSuccessHandler(fill).withFailureHandler(()=>{$('f').hidden=true;$('note').textContent='Could not load the event. Please refresh.';}).getConfig();
+const yes=()=>$('f').go.value==='yes';
+const bring=()=>yes()&&$('f').any.value==='yes';
+$('f').oninput=()=>{
+  const no=$('f').go.value==='no';$('plus').hidden=no;
+  document.querySelectorAll('[name=any]').forEach(r=>r.disabled=no);
+  $('who').hidden=!bring();$('count').required=bring();$('count').disabled=!bring();
+  const box=$('names'),n=bring()?Math.max(0,Math.min(Math.floor(+$('count').value)||0,100)):0;
+  while(box.children.length<n){const l=document.createElement('label'),i=document.createElement('input');i.required=true;l.append('Name of companion '+(box.children.length+1),i);box.append(l);}
+  while(box.children.length>n)box.lastChild.remove();
+};
+$('count').disabled=true;
+const fail=m=>{$('err').textContent=m;$('send').disabled=false;};
+const done=m=>{$('f').hidden=true;$('note').textContent=m;};
+$('f').onsubmit=e=>{
+  e.preventDefault();$('send').disabled=true;$('err').textContent='';
+  const data={name:$('name').value,attending:yes(),count:bring()?+$('count').value:0,names:[...$('names').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean).join(', ')};
+  if(typeof google==='undefined')return done('Preview only: nothing was saved.');
+  google.script.run.withSuccessHandler(r=>r.ok?done('Thank you for responding! Your RSVP has been recorded.'):fail(r.error))
+    .withFailureHandler(()=>fail('Not saved. Check your connection and try again.')).submitRsvp(data);
+};
+</script></body></html>
